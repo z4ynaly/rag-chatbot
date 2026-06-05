@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Zanbot — Login</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    min-height: 100vh;
+    background: #080c10;
+    color: #e8edf3;
+    font-family: 'DM Sans', sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .card {
+    width: 100%;
+    max-width: 400px;
+    background: #0d1117;
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 20px;
+    padding: 40px 36px;
+  }
+
+  .brand {
+    font-family: 'DM Serif Display', serif;
+    font-size: 28px;
+    text-align: center;
+    margin-bottom: 8px;
+  }
+
+  .brand span { color: #63b3ed; }
+
+  .subtitle {
+    text-align: center;
+    color: #5a6a7a;
+    font-size: 14px;
+    margin-bottom: 32px;
+  }
+
+  .tabs {
+    display: flex;
+    background: #131920;
+    border-radius: 10px;
+    padding: 4px;
+    margin-bottom: 28px;
+  }
+
+  .tab {
+    flex: 1;
+    padding: 9px;
+    border: none;
+    background: transparent;
+    color: #5a6a7a;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: .2s;
+  }
+
+  .tab.active {
+    background: #63b3ed;
+    color: #080c10;
+    font-weight: 500;
+  }
+
+  label {
+    display: block;
+    font-size: 13px;
+    color: #5a6a7a;
+    margin-bottom: 6px;
+    margin-top: 16px;
+  }
+
+  input[type="text"],
+  input[type="password"] {
+    width: 100%;
+    padding: 12px 14px;
+    background: #131920;
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 10px;
+    color: #e8edf3;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    outline: none;
+    transition: border-color .2s;
+  }
+
+  input:focus {
+    border-color: rgba(99,179,237,0.4);
+  }
+
+  .submit-btn {
+    width: 100%;
+    margin-top: 24px;
+    padding: 13px;
+    border: none;
+    border-radius: 10px;
+    background: #63b3ed;
+    color: #080c10;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity .2s;
+  }
+
+  .submit-btn:hover { opacity: .88; }
+
+  .error {
+    margin-top: 16px;
+    padding: 10px 14px;
+    background: rgba(252,129,129,0.1);
+    border: 1px solid rgba(252,129,129,0.2);
+    border-radius: 8px;
+    color: #fc8181;
+    font-size: 13px;
+    display: none;
+  }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <div class="brand">Zan<span>bot</span></div>
+  <p class="subtitle">Sign in to your account</p>
+
+  <div class="tabs">
+    <button class="tab active" id="loginTab"    onclick="switchTab('login')">Login</button>
+    <button class="tab"        id="registerTab" onclick="switchTab('register')">Register</button>
+  </div>
+
+  <label>Username</label>
+  <input type="text" id="username" placeholder="Enter your username" autocomplete="off" />
+
+  <label>Password</label>
+  <input type="password" id="password" placeholder="Enter your password" />
+
+  <button class="submit-btn" id="submitBtn" onclick="submit()">Login</button>
+
+  <div class="error" id="errorBox"></div>
+</div>
+
+<script>
+  let mode = 'login';
+
+  function switchTab(m) {
+    mode = m;
+    document.getElementById('loginTab').classList.toggle('active',    m === 'login');
+    document.getElementById('registerTab').classList.toggle('active', m === 'register');
+    document.getElementById('submitBtn').textContent = m === 'login' ? 'Login' : 'Create Account';
+    document.getElementById('errorBox').style.display = 'none';
+  }
+
+  function showError(msg) {
+    const box = document.getElementById('errorBox');
+    box.textContent = msg;
+    box.style.display = 'block';
+  }
+
+  async function submit() {
+    const username = document.getElementById('username').value.trim();
+    const password = document.getElementById('password').value;
+
+    if (!username || !password) {
+      showError('Please fill in both fields.');
+      return;
+    }
+
+    const form = new FormData();
+    form.append('username', username);
+    form.append('password', password);
+
+    const url = mode === 'login' ? '/login' : '/register';
+
+    try {
+      const res  = await fetch(url, { method: 'POST', body: form });
+      const data = await res.json();
+
+      if (res.ok) {
+        localStorage.setItem('zanbot_token',    data.token);
+        localStorage.setItem('zanbot_username', data.username);
+        window.location.href = '/';
+      } else {
+        showError(data.detail || 'Something went wrong.');
+      }
+    } catch {
+      showError('Cannot reach server. Make sure Zanbot is running.');
+    }
+  }
+
+  // Press Enter to submit
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') submit();
+  });
+
+  // Redirect to chat if already logged in
+  if (localStorage.getItem('zanbot_token')) {
+    window.location.href = '/';
+  }
+</script>
+
+</body>
+</html>

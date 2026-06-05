@@ -1,0 +1,2 @@
+Artificial Intelligence is the simulation of human intelligence by machines.
+It includes machine learning, NLP, and computer vision.

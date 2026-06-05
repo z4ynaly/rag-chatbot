@@ -1,0 +1,13 @@
+FastAPI is a modern Python web framework used for building APIs. 
+It is fast, easy to use, and supports asynchronous programming.
+
+FAISS is a library developed by Facebook for efficient similarity search. 
+It is used to quickly find similar vectors in large datasets.
+
+Python is a high-level programming language widely used in web development, 
+data science, artificial intelligence, and automation.
+
+Artificial Intelligence (AI) is the simulation of human intelligence by machines. 
+It includes fields like machine learning, natural language processing, and computer vision.
+
+Hello is a hi

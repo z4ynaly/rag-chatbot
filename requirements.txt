@@ -1,0 +1,14 @@
+fastapi
+uvicorn[standard]
+groq
+python-dotenv
+sentence-transformers
+faiss-cpu
+pypdf
+python-docx
+sqlalchemy
+psycopg2-binary
+bcrypt
+python-jose[cryptography]
+python-multipart
+numpy

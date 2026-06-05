@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Zanbot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+<style>
+:root {
+  --bg:          #080c10;
+  --surface:     #0d1117;
+  --surface-2:   #131920;
+  --surface-3:   #161e28;
+  --border:      rgba(255,255,255,0.07);
+  --border-glow: rgba(99,179,237,0.18);
+  --text:        #e8edf3;
+  --text-dim:    #5a6a7a;
+  --text-muted:  #2e3d4d;
+  --accent:      #63b3ed;
+  --accent-soft: rgba(99,179,237,0.12);
+  --user-bg:     linear-gradient(135deg,#1a2d42,#16253a);
+  --user-border: rgba(99,179,237,0.22);
+  --bot-bg:      #0d1117;
+  --bot-border:  rgba(255,255,255,0.07);
+  --gold:        #c9a84c;
+  --gold-soft:   rgba(201,168,76,0.12);
+  --danger:      #fc8181;
+  --danger-soft: rgba(252,129,129,0.1);
+  --success:     #48bb78;
+  --radius:      14px;
+  --font-display:'DM Serif Display',serif;
+  --font-body:   'DM Sans',sans-serif;
+  --font-mono:   'JetBrains Mono',monospace;
+}
+
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+
+html,body{
+  height:100%;
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--font-body);
+  font-size:15px;
+  line-height:1.6;
+  overflow:hidden;
+}
+
+body::before{
+  content:'';
+  position:fixed;inset:0;
+  background-image:
+    linear-gradient(rgba(99,179,237,.015) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(99,179,237,.015) 1px,transparent 1px);
+  background-size:40px 40px;
+  pointer-events:none;z-index:0;
+}
+
+/* ── App shell ── */
+.app{
+  position:relative;z-index:1;
+  display:grid;
+  grid-template-rows:auto 1fr auto;
+  grid-template-columns:260px 1fr;
+  grid-template-areas:
+    "header header"
+    "sidebar chat"
+    "sidebar input";
+  height:100vh;
+}
+
+/* ── Header ── */
+.header{
+  grid-area:header;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:16px 24px;
+  border-bottom:1px solid var(--border);
+  background:rgba(8,12,16,.9);
+  backdrop-filter:blur(12px);
+}
+.header-brand{display:flex;align-items:center;gap:10px;}
+.header-mark{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,#1a2d42,#0d1f33);border:1px solid var(--border-glow);display:flex;align-items:center;justify-content:center;box-shadow:0 0 14px rgba(99,179,237,.12);}
+.header-mark svg{width:15px;height:15px;stroke:var(--accent);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+.header-name{font-family:var(--font-display);font-size:20px;}
+.header-name span{color:var(--accent);}
+.header-right{display:flex;align-items:center;gap:10px;}
+.user-chip{display:flex;align-items:center;gap:7px;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:5px 10px;font-size:12px;color:var(--text-dim);font-family:var(--font-mono);}
+.status-dot{width:6px;height:6px;border-radius:50%;background:var(--success);box-shadow:0 0 5px rgba(72,187,120,.6);animation:pulse-dot 2.5s ease infinite;}
+@keyframes pulse-dot{0%,100%{opacity:1;}50%{opacity:.4;}}
+.logout-btn{padding:5px 12px;border:1px solid var(--border);border-radius:8px;background:transparent;color:var(--text-dim);font-family:var(--font-body);font-size:12px;cursor:pointer;transition:.2s;}
+.logout-btn:hover{color:var(--danger);border-color:rgba(252,129,129,.3);}
+
+/* ── Sidebar ── */
+.sidebar{grid-area:sidebar;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;}
+.sidebar-header{padding:16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.sidebar-title{font-size:11px;font-family:var(--font-mono);color:var(--text-dim);text-transform:uppercase;letter-spacing:.8px;}
+
+/* Upload wrap */
+.upload-wrap{position:relative;width:30px;height:30px;}
+.upload-icon-btn{width:30px;height:30px;border-radius:8px;background:var(--accent-soft);border:1px solid var(--border-glow);display:flex;align-items:center;justify-content:center;color:var(--accent);pointer-events:none;transition:.2s;}
+.upload-icon-btn svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.upload-wrap input[type="file"]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0;}
+.upload-wrap:hover .upload-icon-btn{background:var(--accent);color:var(--bg);}
+
+/* Feature 3: file type hint bar */
+.file-types-bar{
+  padding:7px 16px;
+  font-size:10px;
+  font-family:var(--font-mono);
+  color:var(--text-muted);
+  background:var(--surface);
+  border-bottom:1px solid var(--border);
+  letter-spacing:.4px;
+}
+
+/* PDF list */
+.pdf-list{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:6px;scrollbar-width:thin;scrollbar-color:var(--surface-2) transparent;}
+.pdf-list::-webkit-scrollbar{width:4px;}
+.pdf-list::-webkit-scrollbar-track{background:transparent;}
+.pdf-list::-webkit-scrollbar-thumb{background:var(--surface-2);border-radius:99px;}
+
+.pdf-item{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;transition:.2s;animation:fadeUp .25s ease both;}
+.pdf-item:hover{border-color:var(--border-glow);}
+.pdf-item-icon{flex-shrink:0;width:30px;height:30px;border-radius:8px;background:var(--gold-soft);border:1px solid rgba(201,168,76,.2);display:flex;align-items:center;justify-content:center;}
+.pdf-item-icon svg{width:13px;height:13px;stroke:var(--gold);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+.pdf-item-info{flex:1;min-width:0;}
+.pdf-item-name{font-size:12px;color:var(--text);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pdf-item-meta{font-size:10px;color:var(--text-dim);font-family:var(--font-mono);margin-top:2px;}
+.pdf-delete-btn{flex-shrink:0;width:24px;height:24px;border-radius:6px;border:1px solid transparent;background:transparent;color:var(--text-muted);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.2s;}
+.pdf-delete-btn:hover{background:var(--danger-soft);border-color:rgba(252,129,129,.2);color:var(--danger);}
+.pdf-delete-btn svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+
+.sidebar-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:20px;text-align:center;}
+.sidebar-empty svg{width:28px;height:28px;stroke:var(--text-muted);fill:none;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round;}
+.sidebar-empty p{font-size:12px;color:var(--text-muted);line-height:1.7;}
+
+.sidebar-footer{padding:12px;border-top:1px solid var(--border);}
+.clear-history-btn{width:100%;padding:9px;border:1px solid var(--border);border-radius:8px;background:transparent;color:var(--text-dim);font-family:var(--font-body);font-size:12px;cursor:pointer;transition:.2s;}
+.clear-history-btn:hover{border-color:rgba(252,129,129,.2);color:var(--danger);}
+
+/* ── Chat area ── */
+.chat-area{grid-area:chat;overflow-y:auto;padding:28px 32px;display:flex;flex-direction:column;gap:22px;scrollbar-width:thin;scrollbar-color:var(--surface-2) transparent;}
+.chat-area::-webkit-scrollbar{width:5px;}
+.chat-area::-webkit-scrollbar-track{background:transparent;}
+.chat-area::-webkit-scrollbar-thumb{background:var(--surface-2);border-radius:99px;}
+
+/* Empty state */
+.empty-state{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:40px;text-align:center;animation:fadeUp .5s ease both;}
+.empty-icon{width:52px;height:52px;border-radius:16px;background:var(--surface-2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;margin-bottom:4px;}
+.empty-icon svg{width:24px;height:24px;stroke:var(--accent);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;}
+.empty-title{font-family:var(--font-display);font-size:22px;}
+.empty-sub{font-size:13px;color:var(--text-dim);font-weight:300;max-width:280px;line-height:1.8;}
+
+/* Messages */
+.msg-row{display:flex;gap:12px;animation:fadeUp .28s cubic-bezier(.22,1,.36,1) both;}
+.msg-row.user-row{flex-direction:row-reverse;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+
+.avatar{flex-shrink:0;width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;margin-top:2px;}
+.avatar.bot-avatar{background:linear-gradient(135deg,#1a2d42,#0d1f33);border:1px solid var(--border-glow);box-shadow:0 0 8px rgba(99,179,237,.1);}
+.avatar.bot-avatar svg{width:13px;height:13px;stroke:var(--accent);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+.avatar.user-avatar{background:var(--accent-soft);border:1px solid var(--user-border);color:var(--accent);font-family:var(--font-mono);font-size:9px;letter-spacing:.5px;}
+
+/* Bot message wrapper — bubble + actions stacked */
+.bot-msg-wrapper{display:flex;flex-direction:column;gap:6px;max-width:600px;}
+
+.bubble{padding:13px 17px;border-radius:var(--radius);font-size:14px;line-height:1.8;white-space:pre-wrap;word-break:break-word;}
+.bubble.bot-bubble{background:var(--bot-bg);border:1px solid var(--bot-border);color:var(--text);border-top-left-radius:3px;}
+.bubble.user-bubble{max-width:600px;background:var(--user-bg);border:1px solid var(--user-border);color:#cde4f8;border-top-right-radius:3px;}
+
+/* ── Feature 5: Copy button ── */
+.bot-actions{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+  padding:0 4px;
+  opacity:0;
+  transition:opacity .2s;
+  min-height:24px;
+}
+.msg-row:hover .bot-actions{ opacity:1; }
+
+.copy-btn{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:4px 10px;
+  border:1px solid var(--border);
+  border-radius:6px;
+  background:transparent;
+  color:var(--text-dim);
+  font-family:var(--font-mono);
+  font-size:10px;
+  cursor:pointer;
+  transition:.2s;
+  white-space:nowrap;
+}
+.copy-btn:hover{background:var(--surface-2);border-color:var(--border-glow);color:var(--accent);}
+.copy-btn.copied{color:var(--success);border-color:rgba(72,187,120,.3);background:rgba(72,187,120,.06);}
+.copy-btn svg{width:11px;height:11px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0;}
+
+/* ── Feature 2: Source badges ── */
+.source-row{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  flex-wrap:wrap;
+}
+.source-label{
+  font-size:10px;
+  color:var(--text-muted);
+  font-family:var(--font-mono);
+  white-space:nowrap;
+}
+.source-badge{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:2px 8px;
+  border:1px solid rgba(201,168,76,.25);
+  border-radius:5px;
+  background:var(--gold-soft);
+  color:var(--gold);
+  font-size:10px;
+  font-family:var(--font-mono);
+  max-width:180px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.source-badge svg{flex-shrink:0;width:9px;height:9px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+
+/* Streaming cursor */
+.cursor{display:inline-block;width:2px;height:14px;background:var(--accent);margin-left:2px;vertical-align:middle;animation:blink-cursor .7s ease infinite;}
+@keyframes blink-cursor{0%,100%{opacity:1;}50%{opacity:0;}}
+
+/* Typing dots */
+.typing-bubble{display:flex;align-items:center;gap:5px;padding:13px 17px;}
+.typing-dot{width:5px;height:5px;border-radius:50%;background:var(--text-muted);animation:typing-anim 1.4s ease infinite;}
+.typing-dot:nth-child(2){animation-delay:.2s;}
+.typing-dot:nth-child(3){animation-delay:.4s;}
+@keyframes typing-anim{0%,80%,100%{transform:translateY(0);opacity:.3;}40%{transform:translateY(-4px);opacity:1;}}
+
+/* ── Input bar ── */
+.input-bar{grid-area:input;padding:14px 20px 18px;border-top:1px solid var(--border);background:rgba(8,12,16,.9);backdrop-filter:blur(12px);}
+.input-row{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:5px 5px 5px 14px;transition:border-color .2s,box-shadow .2s;}
+.input-row:focus-within{border-color:var(--border-glow);box-shadow:0 0 0 3px rgba(99,179,237,.05);}
+.text-input{flex:1;background:transparent;border:none;outline:none;color:var(--text);font-family:var(--font-body);font-size:14px;caret-color:var(--accent);padding:8px 0;}
+.text-input::placeholder{color:var(--text-muted);}
+.send-btn{flex-shrink:0;width:36px;height:36px;border-radius:9px;border:none;background:var(--accent);color:var(--bg);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:opacity .2s,transform .15s;}
+.send-btn:hover{opacity:.88;}
+.send-btn:active{transform:scale(.93);}
+.send-btn:disabled{opacity:.3;cursor:default;transform:none;}
+.send-btn svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.input-hint{margin-top:8px;text-align:center;font-size:11px;color:var(--text-muted);}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-brand">
+      <div class="header-mark">
+        <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+      </div>
+      <span class="header-name">Zan<span>bot</span></span>
+    </div>
+    <div class="header-right">
+      <div class="user-chip">
+        <span class="status-dot"></span>
+        <span id="usernameLabel">—</span>
+      </div>
+      <button class="logout-btn" onclick="logout()">Logout</button>
+    </div>
+  </header>
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <span class="sidebar-title">Documents</span>
+      <!-- Feature 3: accepts pdf, txt, docx, csv -->
+      <div class="upload-wrap" title="Upload file">
+        <div class="upload-icon-btn">
+          <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        </div>
+        <input type="file" id="pdfFile" accept=".pdf,.txt,.docx,.csv" />
+      </div>
+    </div>
+
+    <!-- Feature 3: shows accepted types -->
+    <div class="file-types-bar">PDF · TXT · DOCX · CSV</div>
+
+    <div class="pdf-list" id="pdfList">
+      <div class="sidebar-empty" id="sidebarEmpty">
+        <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        <p>No documents yet.<br/>Click ↑ to upload.</p>
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <button class="clear-history-btn" onclick="clearHistory()">Clear chat history</button>
+    </div>
+  </aside>
+
+  <!-- Chat -->
+  <div class="chat-area" id="chatArea">
+    <div class="empty-state" id="emptyState">
+      <div class="empty-icon">
+        <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      </div>
+      <p class="empty-title">Ask me anything</p>
+      <p class="empty-sub">Upload documents from the sidebar — PDF, Word, TXT, or CSV — then ask questions.</p>
+    </div>
+  </div>
+
+  <!-- Input -->
+  <div class="input-bar">
+    <div class="input-row">
+      <input type="text" id="question" class="text-input" placeholder="Ask a question…" autocomplete="off" />
+      <button class="send-btn" id="sendBtn" type="button" title="Send">
+        <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+      </button>
+    </div>
+    <p class="input-hint">Press Enter to send</p>
+  </div>
+
+</div>
+
+<script>
+// ── Auth ─────────────────────────────────────────────────────
+const token    = localStorage.getItem('zanbot_token');
+const username = localStorage.getItem('zanbot_username');
+if (!token) window.location.href = '/login-page';
+document.getElementById('usernameLabel').textContent = '@' + (username || '');
+
+function logout() {
+  localStorage.removeItem('zanbot_token');
+  localStorage.removeItem('zanbot_username');
+  window.location.href = '/login-page';
+}
+
+// ── State ─────────────────────────────────────────────────────
+let busy = false;
+
+const BOT_SVG = `<svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>`;
+
+// ── Events ────────────────────────────────────────────────────
+document.getElementById('pdfFile').addEventListener('change', function(e) {
+  e.preventDefault(); e.stopPropagation();
+  if (this.files.length) uploadPDF(this.files[0]);
+  this.value = '';
+});
+document.getElementById('sendBtn').addEventListener('click', ask);
+document.getElementById('question').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(); }
+});
+
+// ── Helpers ───────────────────────────────────────────────────
+function scrollBottom() {
+  const area = document.getElementById('chatArea');
+  area.scrollTo({ top: area.scrollHeight, behavior: 'smooth' });
+}
+function hideEmpty() { document.getElementById('emptyState')?.remove(); }
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function authHeaders() { return { Authorization: `Bearer ${token}` }; }
+
+// ── Feature 2: Source badges HTML builder ─────────────────────
+function buildSourcesHtml(sources) {
+  if (!sources || sources.length === 0) return '';
+  const badges = sources.map(s => `
+    <span class="source-badge" title="${escHtml(s)}">
+      <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      ${escHtml(s)}
+    </span>`).join('');
+  return `<div class="source-row"><span class="source-label">source:</span>${badges}</div>`;
+}
+
+// ── Feature 5: Copy button wiring ────────────────────────────
+function wireCopyBtn(btn, getText) {
+  if (!btn) return;
+  btn.addEventListener('click', () => {
+    const text = typeof getText === 'function' ? getText() : getText;
+    navigator.clipboard.writeText(text).then(() => {
+      btn.classList.add('copied');
+      btn.innerHTML = `<svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> Copied!`;
+      setTimeout(() => {
+        btn.classList.remove('copied');
+        btn.innerHTML = `<svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Copy`;
+      }, 2000);
+    });
+  });
+}
+
+const COPY_ICON = `<svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`;
+
+// ── User message ──────────────────────────────────────────────
+function addUserMsg(text) {
+  hideEmpty();
+  const row = document.createElement('div');
+  row.className = 'msg-row user-row';
+  row.innerHTML = `
+    <div class="avatar user-avatar">YOU</div>
+    <div class="bubble user-bubble">${escHtml(text)}</div>`;
+  document.getElementById('chatArea').appendChild(row);
+  scrollBottom();
+}
+
+// ── Bot message (static — used for history load) ──────────────
+function addBotMsg(text, sources = []) {
+  hideEmpty();
+  const row = document.createElement('div');
+  row.className = 'msg-row';
+
+  // Build actions bar: copy button + optional source badges
+  const sourcesHtml = buildSourcesHtml(sources);
+
+  row.innerHTML = `
+    <div class="avatar bot-avatar">${BOT_SVG}</div>
+    <div class="bot-msg-wrapper">
+      <div class="bubble bot-bubble">${escHtml(text)}</div>
+      <div class="bot-actions">
+        <button class="copy-btn">${COPY_ICON} Copy</button>
+        ${sourcesHtml}
+      </div>
+    </div>`;
+
+  wireCopyBtn(row.querySelector('.copy-btn'), text);
+  document.getElementById('chatArea').appendChild(row);
+  scrollBottom();
+}
+
+// ── Streaming bot bubble setup ────────────────────────────────
+function createStreamingBubble() {
+  hideEmpty();
+  const row     = document.createElement('div');
+  row.className = 'msg-row';
+
+  const wrapper = document.createElement('div');
+  wrapper.className = 'bot-msg-wrapper';
+
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble bot-bubble';
+
+  const cursor = document.createElement('span');
+  cursor.className = 'cursor';
+  bubble.appendChild(cursor);
+
+  // Actions bar — hidden until streaming finishes
+  const actions = document.createElement('div');
+  actions.className = 'bot-actions';
+  actions.style.display = 'none';
+
+  wrapper.appendChild(bubble);
+  wrapper.appendChild(actions);
+
+  row.innerHTML = `<div class="avatar bot-avatar">${BOT_SVG}</div>`;
+  row.appendChild(wrapper);
+
+  document.getElementById('chatArea').appendChild(row);
+  scrollBottom();
+
+  return { row, bubble, cursor, actions };
+}
+
+// ── Ask with streaming ────────────────────────────────────────
+async function ask() {
+  if (busy) return;
+  const input    = document.getElementById('question');
+  const question = input.value.trim();
+  if (!question) return;
+
+  input.value = '';
+  busy = true;
+  document.getElementById('sendBtn').disabled = true;
+
+  addUserMsg(question);
+
+  const { bubble, cursor, actions } = createStreamingBubble();
+  let fullText = '';
+  let sources  = [];
+
+  try {
+    const response = await fetch(
+      `/ask?question=${encodeURIComponent(question)}`,
+      { headers: authHeaders() }
+    );
+
+    if (response.status === 401) { logout(); return; }
+
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}));
+      cursor.remove();
+      bubble.textContent = 'Error: ' + (err.detail || 'Unknown error');
+      return;
+    }
+
+    const reader  = response.body.getReader();
+    const decoder = new TextDecoder();
+    let   buffer  = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop();
+
+      for (const line of lines) {
+        if (!line.startsWith('data: ')) continue;
+        const raw = line.slice(6).trim();
+        if (raw === '[DONE]') { cursor.remove(); break; }
+
+        try {
+          const payload = JSON.parse(raw);
+
+          if (payload.type === 'token') {
+            // Plain token string
+            fullText += payload.value;
+            bubble.textContent = fullText;
+            bubble.appendChild(cursor);
+            scrollBottom();
+
+          } else if (payload.type === 'sources') {
+            // Feature 2: store source list
+            sources = payload.value;
+
+          } else if (payload.type === 'error') {
+            cursor.remove();
+            bubble.textContent = 'Error: ' + payload.value;
+
+          } else {
+            // Legacy format: plain string token (backward compat)
+            const tok = typeof payload === 'string' ? payload : null;
+            if (tok) {
+              fullText += tok;
+              bubble.textContent = fullText;
+              bubble.appendChild(cursor);
+              scrollBottom();
+            }
+          }
+        } catch {}
+      }
+    }
+
+  } catch {
+    cursor.remove();
+    bubble.textContent = 'Could not reach the server.';
+
+  } finally {
+    cursor.remove();
+
+    // Feature 5: add copy button
+    const copyBtn = document.createElement('button');
+    copyBtn.className = 'copy-btn';
+    copyBtn.innerHTML = `${COPY_ICON} Copy`;
+    wireCopyBtn(copyBtn, () => fullText);
+    actions.appendChild(copyBtn);
+
+    // Feature 2: add source badges if any
+    if (sources.length > 0) {
+      actions.insertAdjacentHTML('beforeend', buildSourcesHtml(sources));
+    }
+
+    // Show actions bar
+    actions.style.display = 'flex';
+
+    busy = false;
+    document.getElementById('sendBtn').disabled = false;
+    document.getElementById('question').focus();
+  }
+}
+
+// ── Upload file (Feature 3: all types) ───────────────────────
+async function uploadPDF(file) {
+  const tempItem = addSidebarItem({ id: 'tmp', filename: file.name, chunk_count: '…' }, true);
+
+  const form = new FormData();
+  form.append('file', file);
+
+  try {
+    const res  = await fetch('/upload', { method: 'POST', body: form, headers: authHeaders() });
+    const data = await res.json();
+
+    if (res.ok) {
+      tempItem.remove();
+      addSidebarItem({ id: data.pdf_id, filename: data.filename, chunk_count: data.chunk_count });
+      addBotMsg(`"${file.name}" indexed (${data.chunk_count} chunks). Ask me anything about it.`);
+    } else {
+      tempItem.remove();
+      addBotMsg(`Failed to index file: ${data.detail || 'Unknown error'}`);
+    }
+  } catch {
+    tempItem.remove();
+    addBotMsg('Upload failed. Make sure Zanbot is running.');
+  }
+}
+
+// ── Delete document ───────────────────────────────────────────
+async function deletePDF(pdfId, filename, itemEl) {
+  if (!confirm(`Remove "${filename}" from the index?`)) return;
+  itemEl.style.opacity = '0.4';
+  try {
+    const res = await fetch(`/pdfs/${pdfId}`, { method: 'DELETE', headers: authHeaders() });
+    if (res.ok) {
+      itemEl.remove();
+      checkSidebarEmpty();
+      addBotMsg(`"${filename}" removed from the index.`);
+    } else {
+      itemEl.style.opacity = '1';
+      const data = await res.json();
+      alert('Delete failed: ' + (data.detail || 'Unknown error'));
+    }
+  } catch {
+    itemEl.style.opacity = '1';
+    alert('Could not reach the server.');
+  }
+}
+
+// ── Sidebar helpers ───────────────────────────────────────────
+
+// Feature 3: different icon colour per file type
+function fileTypeColor(filename) {
+  const ext = filename.split('.').pop().toLowerCase();
+  return { pdf: '#c9a84c', txt: '#63b3ed', docx: '#6b9ced', csv: '#68d391' }[ext] || '#c9a84c';
+}
+
+function addSidebarItem(doc, isTemp = false) {
+  document.getElementById('sidebarEmpty')?.remove();
+
+  const color = fileTypeColor(doc.filename);
+  const item  = document.createElement('div');
+  item.className = 'pdf-item';
+  if (isTemp) item.style.opacity = '0.5';
+
+  item.innerHTML = `
+    <div class="pdf-item-icon" style="background:${color}15;border-color:${color}30;">
+      <svg viewBox="0 0 24 24" style="stroke:${color}">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+        <polyline points="14 2 14 8 20 8"/>
+      </svg>
+    </div>
+    <div class="pdf-item-info">
+      <div class="pdf-item-name" title="${escHtml(doc.filename)}">${escHtml(doc.filename)}</div>
+      <div class="pdf-item-meta">${doc.chunk_count} chunks</div>
+    </div>
+    <button class="pdf-delete-btn" title="Remove">
+      <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+    </button>`;
+
+  if (!isTemp) {
+    item.querySelector('.pdf-delete-btn').addEventListener('click', () => {
+      deletePDF(doc.id, doc.filename, item);
+    });
+  }
+
+  document.getElementById('pdfList').appendChild(item);
+  return item;
+}
+
+function checkSidebarEmpty() {
+  if (document.getElementById('pdfList').querySelectorAll('.pdf-item').length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'sidebar-empty';
+    empty.id = 'sidebarEmpty';
+    empty.innerHTML = `
+      <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      <p>No documents yet.<br/>Click ↑ to upload.</p>`;
+    document.getElementById('pdfList').appendChild(empty);
+  }
+}
+
+// ── Clear history ─────────────────────────────────────────────
+async function clearHistory() {
+  if (!confirm('Clear all chat history?')) return;
+  try {
+    await fetch('/history', { method: 'DELETE', headers: authHeaders() });
+    document.getElementById('chatArea').innerHTML = `
+      <div class="empty-state" id="emptyState">
+        <div class="empty-icon"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+        <p class="empty-title">Ask me anything</p>
+        <p class="empty-sub">Upload documents from the sidebar — PDF, Word, TXT, or CSV — then ask questions.</p>
+      </div>`;
+  } catch { alert('Could not reach the server.'); }
+}
+
+// ── Load on start ─────────────────────────────────────────────
+async function loadHistory() {
+  try {
+    const res  = await fetch('/history', { headers: authHeaders() });
+    const msgs = await res.json();
+    if (msgs.length > 0) {
+      hideEmpty();
+      // History messages show without sources (not stored in DB)
+      msgs.forEach(m => {
+        if (m.role === 'user') addUserMsg(m.content);
+        else addBotMsg(m.content);
+      });
+    }
+  } catch {}
+}
+
+async function loadPDFs() {
+  try {
+    const res  = await fetch('/pdfs', { headers: authHeaders() });
+    const pdfs = await res.json();
+    pdfs.forEach(p => addSidebarItem(p));
+  } catch {}
+}
+
+loadHistory();
+loadPDFs();
+</script>
+
+</body>
+</html>
